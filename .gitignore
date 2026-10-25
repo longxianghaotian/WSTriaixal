@@ -1,0 +1,16 @@
+**/__pycache__/
+**/.codex/
+**/.fcodex/
+**/.git/
+.vscode/
+logs/
+datasets/
+ttmp/
+**/demo*
+constants.txt
+test_demo*.py
+test_demo*.dat
+test_demo*.csv
+test_demo*.json
+test_demo*.yaml
+test_demo*.txt
