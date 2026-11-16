@@ -64,16 +64,27 @@ def ellipsoid_semi_axes_calc(r0, fa, fb, fc, chi):
     return semi_axis_x, semi_axis_y, semi_axis_z
 
 
-def ellipsoid_lr_calc(x, y, z, semi_axis_x, semi_axis_y, semi_axis_z):
-    w = sqrt((x/semi_axis_x)**2 + (y/semi_axis_y)**2 + (z/semi_axis_z)**2)
-    v = sqrt(x**2/semi_axis_x**4 + y**2/semi_axis_y**4 + z**2/semi_axis_z**4)
+def ellipsoid_lr_calc(x, y, z, semi_axis_x, semi_axis_y, semi_axis_z) -> float | np.ndarray:
+    """Scalar -> float; broadcast-compatible arrays -> float64 ndarray.
 
-    ## the origin is regarded as a removable singularity
-    if floats_close(v, 0.0):
-        return 0.0
+    Retain the existing v <= 1e-12 convention at/near the origin.
+    
+    examples:
+    x  (Nx, None, None),
+    y  (None, Ny, None),
+    z  (None, None, Nz),
+    w  (Nx, Ny, Nz),
+    v  (Nx, Ny, Nz),
+    lr (Nx, Ny, Nz),
+    """
+    x, y, z = (np.asarray(q, dtype=np.float64) for q in (x, y, z))
+    a, b, c = semi_axis_x, semi_axis_y, semi_axis_z
+    w = np.sqrt((x/a)**2 + (y/b)**2 + (z/c)**2)
+    v = np.sqrt(x*x/a**4 + y*y/b**4 + z*z/c**4)
+    lr = np.zeros_like(w)
+    np.divide(w*(w-1.0), v, out=lr, where=v > 1e-12)
 
-    lr = w*(w-1)/v
-    return lr
-
-
-
+    if np.ndim(lr) == 0:
+        return float(lr)
+    else:
+        return lr

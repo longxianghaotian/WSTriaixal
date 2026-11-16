@@ -1,5 +1,7 @@
+import operator
 from dataclasses import dataclass, field, asdict
 from typing import Literal
+import numpy as np
 
 from .parameters import PotentialParameters
 from .utils import floats_close
@@ -28,9 +30,41 @@ class BasisConfig:
     basis_frequency_calc_mode : int = 0
     basis_frequency_calc_factor : float = 41.0
 
+@dataclass(frozen=True, slots=True)
+class CoulombEllipsoid1DConfig:
+    initial_order: int = 32
+    max_order: int = 256
+    batch_size: int = 512
+    atol_mev: float = 1e-10
+    rtol: float = 1e-11
+    root_atol: float = 1e-13
+    root_rtol: float = 1e-13
+    root_maxiter: int = 80
+
+    def __post_init__(self):
+        for name in ("initial_order", "max_order", "batch_size", "root_maxiter"):
+            value = getattr(self, name)
+            try:
+                integer = operator.index(value)
+            except TypeError as exc:
+                raise ValueError(f"{name} must be a positive integer") from exc
+            if isinstance(value, (bool, np.bool_)) or integer < 1:
+                raise ValueError(f"{name} must be a positive integer")
+            object.__setattr__(self, name, int(integer))
+        if self.max_order < 2*self.initial_order:
+            raise ValueError("max_order must allow at least one order doubling")
+        for name in ("atol_mev", "rtol", "root_atol", "root_rtol"):
+            value = getattr(self, name)
+            if not np.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and nonnegative")
+        if self.atol_mev == 0 or self.root_atol == 0:
+            raise ValueError("atol_mev and root_atol must be positive")
+        if self.root_rtol < 4*np.finfo(float).eps:
+            raise ValueError("root_rtol is below the float64 resolution")
+
 @dataclass(slots=True)
 class IntegrationConfig:
-    coulomb_gauss_legendre_nodes_count  : int = 48
+    coulomb_ellipsoid_1d_config  : CoulombEllipsoid1DConfig = field(default_factory=CoulombEllipsoid1DConfig)
     potential_gauss_hermite_nodes_count : int = 30
 
     def todict(self):
@@ -80,9 +114,3 @@ class WoodsSaxonTriaxialInput:
     integration_config          : IntegrationConfig = field(default_factory=IntegrationConfig)
     energy_truncation_config    : EnergyTruncationConfig = field(default_factory=EnergyTruncationConfig)
     output_config               : OutputConfig = field(default_factory=OutputConfig)
-
-
-
-
-
-

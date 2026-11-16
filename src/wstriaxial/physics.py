@@ -22,7 +22,7 @@ def rest_energy_mev(particle: ParticleKind) -> float:
         return PROTON_REST_ENERGY_MEV
     if particle == "neutron":
         return NEUTRON_REST_ENERGY_MEV
-    raise ValueError(f"Unsupported particle kind: {particle}.")
+    raise ValueError(f"Unsupported particle kind: {particle}")
 
 ## $ \frac {\hbar^2}{2m} $
 def kinetic_prefactor_mev_fm2(particle: ParticleKind) -> float:

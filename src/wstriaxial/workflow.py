@@ -4,8 +4,8 @@ from .parameters import PotentialParameters, NucleusParameters
 from .config import TriaxialDeformation, BasisConfig, IntegrationConfig, EnergyTruncationConfig, OutputConfig, WoodsSaxonTriaxialInput
 from .geometry import EllipsoidTriaxialDeformationShapeFactors, EllipsoidTriaxialDeformationGeometry
 from .basis import harmonic_oscillator_metadata_calc, harmonic_oscillator_basis_generate
-from .potentials import potential_tables_precompute, gauss_legendre_quadrature_nodes_generate, gauss_hermite_quadrature_nodes_generate
-from .hamiltonian import hamiltonian_matrix_block_build
+from .potentials import quadrature_tables_precompute, potential_tables_precompute, gauss_hermite_quadrature_nodes_generate
+from .hamiltonian import hamiltonian_matrix_blocks_build
 from .solver import hamiltonian_solve
 from .postprocess import HamiltonianResult
 from .io_module import wstriaxial_output_build, wstriaxial_json_output
@@ -29,12 +29,6 @@ def basis_data_process(mass_number: int, potential_parameters: PotentialParamete
     proton_basis_set = harmonic_oscillator_basis_generate(basis_config.nmax_proton, proton_harmonic_oscillator_metadata, basis_config.basis_truncation_mode)
 
     return neutron_harmonic_oscillator_metadata, proton_harmonic_oscillator_metadata, neutron_basis_set, proton_basis_set
-
-def quadrature_nodes_generate(integration_config: IntegrationConfig):
-    GLnodes = gauss_legendre_quadrature_nodes_generate(integration_config.coulomb_gauss_legendre_nodes_count)
-    GHnodes = gauss_hermite_quadrature_nodes_generate(integration_config.potential_gauss_hermite_nodes_count)
-
-    return GLnodes, GHnodes
 
 def wstriaxial_hamiltonian_solve(energy_truncation_config: EnergyTruncationConfig, output_config: OutputConfig, neutron_hamiltonian_positive, neutron_hamiltonian_negative, proton_hamiltonian_positive, proton_hamiltonian_negative):
     if energy_truncation_config.energy_mode == "all":
@@ -62,15 +56,16 @@ def wstriaxial_single_particle_energy_calc(wstriaxial_input: WoodsSaxonTriaxialI
 
     neutron_harmonic_oscillator_metadata, proton_harmonic_oscillator_metadata, neutron_basis_set, proton_basis_set = basis_data_process(nucleus_data.mass_number, wstriaxial_input.potential_parameters, wstriaxial_input.basis_config, neutron_central_geometry, proton_central_geometry)
 
-    GLnodes, GHnodes = quadrature_nodes_generate(wstriaxial_input.integration_config)
+    GHnodes = gauss_hermite_quadrature_nodes_generate(wstriaxial_input.integration_config.potential_gauss_hermite_nodes_count)
 
-    neutron_precomputed_tables = potential_tables_precompute(nucleus_data, wstriaxial_input.potential_parameters, wstriaxial_input.basis_config.nmax_neutron, neutron_central_geometry, neutron_SO_geometry, None, GHnodes, GLnodes, neutron_harmonic_oscillator_metadata, "neutron", wstriaxial_input.basis_config.basis_truncation_mode)
-    proton_precomputed_tables = potential_tables_precompute(nucleus_data, wstriaxial_input.potential_parameters, wstriaxial_input.basis_config.nmax_proton, proton_central_geometry, proton_SO_geometry, proton_coulomb_geometry, GHnodes, GLnodes, proton_harmonic_oscillator_metadata, "proton", wstriaxial_input.basis_config.basis_truncation_mode)
+    nn_max = max(neutron_harmonic_oscillator_metadata.nn_max_calc(wstriaxial_input.basis_config.nmax_neutron, wstriaxial_input.basis_config.basis_truncation_mode), proton_harmonic_oscillator_metadata.nn_max_calc(wstriaxial_input.basis_config.nmax_proton, wstriaxial_input.basis_config.basis_truncation_mode))
+    quadrature_tables = quadrature_tables_precompute(GHnodes, nn_max)
 
-    neutron_hamiltonian_positive = hamiltonian_matrix_block_build(neutron_basis_set.positive_parity_states, neutron_harmonic_oscillator_metadata, neutron_precomputed_tables.hermite_table, neutron_precomputed_tables.coeff_table, neutron_precomputed_tables.potential_table, neutron_precomputed_tables.spin_orbit_table, None, "neutron")
-    neutron_hamiltonian_negative = hamiltonian_matrix_block_build(neutron_basis_set.negative_parity_states, neutron_harmonic_oscillator_metadata, neutron_precomputed_tables.hermite_table, neutron_precomputed_tables.coeff_table, neutron_precomputed_tables.potential_table, neutron_precomputed_tables.spin_orbit_table, None, "neutron")
-    proton_hamiltonian_positive = hamiltonian_matrix_block_build(proton_basis_set.positive_parity_states, proton_harmonic_oscillator_metadata, proton_precomputed_tables.hermite_table, proton_precomputed_tables.coeff_table, proton_precomputed_tables.potential_table, proton_precomputed_tables.spin_orbit_table, proton_precomputed_tables.coulomb_table, "proton")
-    proton_hamiltonian_negative = hamiltonian_matrix_block_build(proton_basis_set.negative_parity_states, proton_harmonic_oscillator_metadata, proton_precomputed_tables.hermite_table, proton_precomputed_tables.coeff_table, proton_precomputed_tables.potential_table, proton_precomputed_tables.spin_orbit_table, proton_precomputed_tables.coulomb_table, "proton")
+    neutron_precomputed_tables = potential_tables_precompute(nucleus_data, wstriaxial_input.potential_parameters, neutron_central_geometry, neutron_SO_geometry, None, GHnodes, neutron_harmonic_oscillator_metadata, "neutron", wstriaxial_input.integration_config.coulomb_ellipsoid_1d_config)
+    proton_precomputed_tables = potential_tables_precompute(nucleus_data, wstriaxial_input.potential_parameters, proton_central_geometry, proton_SO_geometry, proton_coulomb_geometry, GHnodes, proton_harmonic_oscillator_metadata, "proton", wstriaxial_input.integration_config.coulomb_ellipsoid_1d_config)
+
+    neutron_hamiltonian_positive, neutron_hamiltonian_negative = hamiltonian_matrix_blocks_build(neutron_basis_set, neutron_harmonic_oscillator_metadata, quadrature_tables.hermite_table, quadrature_tables.coeff_table, neutron_precomputed_tables.potential_table, neutron_precomputed_tables.spin_orbit_table, None, "neutron")
+    proton_hamiltonian_positive, proton_hamiltonian_negative = hamiltonian_matrix_blocks_build(proton_basis_set, proton_harmonic_oscillator_metadata, quadrature_tables.hermite_table, quadrature_tables.coeff_table, proton_precomputed_tables.potential_table, proton_precomputed_tables.spin_orbit_table, proton_precomputed_tables.coulomb_table, "proton")
 
     neutron_result_positive, neutron_result_negative, proton_result_positive, proton_result_negative = wstriaxial_hamiltonian_solve(wstriaxial_input.energy_truncation_config, wstriaxial_input.output_config, neutron_hamiltonian_positive, neutron_hamiltonian_negative, proton_hamiltonian_positive, proton_hamiltonian_negative)
 
