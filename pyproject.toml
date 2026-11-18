@@ -1,16 +1,30 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "wstriaxial"
-version = "0.1.0"
+version = "1.00.00"
 description = "Single-particle calculations for a Woods-Saxon potential with triaxial deformations"
+readme = "README.md"
+authors = [{name = "Wancing"}]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.14"
+keywords = ["nuclear physics", "Woods-Saxon", "triaxial deformation", "single-particle levels"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Physics",
+]
 dependencies = [
     "numpy",
     "scipy",
 ]
+
+[project.urls]
+Repository = "https://github.com/longxianghaotian/WSTriaixal"
+Documentation = "https://github.com/longxianghaotian/WSTriaixal/blob/HEAD/docs/en-US/usage.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

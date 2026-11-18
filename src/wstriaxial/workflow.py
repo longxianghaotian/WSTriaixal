@@ -1,7 +1,7 @@
 
 
 from .parameters import PotentialParameters, NucleusParameters
-from .config import TriaxialDeformation, BasisConfig, IntegrationConfig, EnergyTruncationConfig, OutputConfig, WoodsSaxonTriaxialInput
+from .config import TriaxialDeformation, BasisConfig, EnergyTruncationConfig, OutputConfig, WoodsSaxonTriaxialInput
 from .geometry import EllipsoidTriaxialDeformationShapeFactors, EllipsoidTriaxialDeformationGeometry
 from .basis import harmonic_oscillator_metadata_calc, harmonic_oscillator_basis_generate
 from .potentials import quadrature_tables_precompute, potential_tables_precompute, gauss_hermite_quadrature_nodes_generate

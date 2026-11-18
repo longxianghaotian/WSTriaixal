@@ -84,6 +84,8 @@ from .io_module import (
     wstriaxial_json_output
 )
 
+from .workflow import wstriaxial_single_particle_energy_calc
+
 __all__ = [
     "HBAR_C_MEV_FM", 
     "HBAR_MEV_S", 
@@ -140,5 +142,6 @@ __all__ = [
     "HamiltonianResult", 
     "hamiltonian_results_postprocess", 
     "wstriaxial_output_build", 
-    "wstriaxial_json_output"
+    "wstriaxial_json_output", 
+    "wstriaxial_single_particle_energy_calc"
 ]

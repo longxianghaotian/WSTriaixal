@@ -2,10 +2,8 @@ from dataclasses import dataclass, asdict
 from math import cos, sqrt
 import numpy as np
 
-from .utils import floats_close
 
 
-## 
 @dataclass(slots=True)
 class EllipsoidTriaxialDeformationGeometry:
     radius_scale_fm  : float
